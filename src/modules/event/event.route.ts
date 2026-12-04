@@ -27,4 +27,20 @@ router.get(
     eventController.getSingleEvent
 );
 
+// Update event: Organizer only
+router.patch(
+    "/:id",
+    authenticate,
+    authorizeRoles("organizer"),
+    eventController.updateEvent
+);
+
+// Delete event: Organizer only
+router.delete(
+    "/:id",
+    authenticate,
+    authorizeRoles("organizer"),
+    eventController.deleteEvent
+);
+
 export default router;

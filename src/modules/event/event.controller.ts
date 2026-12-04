@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { eventService } from "./event.service.js";
-import type { CreateEventInput } from "./event.interface.js";
+import type { CreateEventInput, UpdateEventInput } from "./event.interface.js";
 
 interface ValidationError {
     field: string;
@@ -185,5 +185,215 @@ export const eventController = {
         } catch (error) {
             next(error);
         }
+    },
+
+    // PATCH /api/v1/events/:id
+updateEvent: async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const id = Number(req.params.id);
+
+        if (
+            !/^[1-9]\d*$/.test(req.params.id as string) ||
+            !Number.isSafeInteger(id)
+        ) {
+            sendValidationError(res, [{
+                field: "id",
+                message: "Must be a valid positive integer"
+            }]);
+            return;
+        }
+
+        const body = req.body as Record<string, unknown>;
+
+        const allowedFields = [
+            "title",
+            "description",
+            "category",
+            "date",
+            "location",
+            "total_seats",
+            "price"
+        ];
+
+        const errors: ValidationError[] = [];
+
+        // Reject empty body
+        if (
+            !body ||
+            typeof body !== "object" ||
+            Array.isArray(body) ||
+            Object.keys(body).length === 0
+        ) {
+            sendValidationError(res, [{
+                field: "body",
+                message: "At least one field is required"
+            }]);
+            return;
+        }
+
+        // Reject unknown fields
+        for (const field of Object.keys(body)) {
+            if (!allowedFields.includes(field)) {
+                errors.push({
+                    field,
+                    message: "This field cannot be updated"
+                });
+            }
+        }
+
+        // Validate text fields
+        const stringFields = [
+            "title",
+            "description",
+            "category",
+            "location"
+        ];
+
+        for (const field of stringFields) {
+            if (field in body) {
+                const value = body[field];
+
+                if (typeof value !== "string" || !value.trim()) {
+                    errors.push({
+                        field,
+                        message: "Must be a non-empty string"
+                    });
+                }
+            }
+        }
+
+        // Validate date
+        if ("date" in body) {
+            if (
+                typeof body.date !== "string" ||
+                !body.date.trim() ||
+                Number.isNaN(Date.parse(body.date))
+            ) {
+                errors.push({
+                    field: "date",
+                    message: "Must be a valid date"
+                });
+            }
+        }
+
+        // Validate total seats
+        if ("total_seats" in body) {
+            if (
+                typeof body.total_seats !== "number" ||
+                !Number.isInteger(body.total_seats) ||
+                body.total_seats <= 0
+            ) {
+                errors.push({
+                    field: "total_seats",
+                    message: "Must be a positive integer"
+                });
+            }
+        }
+
+        // Validate price
+        if ("price" in body) {
+            if (
+                typeof body.price !== "number" ||
+                !Number.isFinite(body.price) ||
+                body.price < 0
+            ) {
+                errors.push({
+                    field: "price",
+                    message: "Must be a number greater than or equal to 0"
+                });
+            }
+        }
+
+        if (errors.length > 0) {
+            sendValidationError(res, errors);
+            return;
+        }
+
+        const payload: UpdateEventInput = {};
+
+if ("title" in body) {
+    payload.title = (body.title as string).trim();
+}
+
+if ("description" in body) {
+    payload.description = (body.description as string).trim();
+}
+
+if ("category" in body) {
+    payload.category = (body.category as string).trim();
+}
+
+if ("location" in body) {
+    payload.location = (body.location as string).trim();
+}
+
+if ("date" in body) {
+    payload.date = body.date as string;
+}
+
+if ("total_seats" in body) {
+    payload.total_seats = body.total_seats as number;
+}
+
+if ("price" in body) {
+    payload.price = body.price as number;
+}
+
+        const organizerId = req.user!.id;
+
+        const result = await eventService.updateEvent(
+            id,
+            organizerId,
+            payload
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Event updated successfully",
+            data: result
+        });
+
+    } catch (error) {
+        next(error);
     }
+},
+
+// DELETE /api/v1/events/:id
+deleteEvent: async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const id = Number(req.params.id);
+
+        if (
+            !/^[1-9]\d*$/.test(req.params.id as string) ||
+            !Number.isSafeInteger(id)
+        ) {
+            sendValidationError(res, [{
+                field: "id",
+                message: "Must be a valid positive integer"
+            }]);
+            return;
+        }
+
+        const organizerId = req.user!.id;
+
+        await eventService.deleteEvent(id, organizerId);
+
+        res.status(200).json({
+            success: true,
+            message: "Event deleted successfully",
+            data: null
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
 };

@@ -30,3 +30,16 @@ export interface EventWithOrganizer extends Event {
         email: string;
     };
 }
+
+export type UpdateEventInput = Partial<
+    Pick<
+        CreateEventInput,
+        | "title"
+        | "description"
+        | "category"
+        | "date"
+        | "location"
+        | "total_seats"
+        | "price"
+    >
+>;
