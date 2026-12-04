@@ -2,6 +2,9 @@ import express from "express";
 import cors from "cors";
 
 import authRoutes from "./modules/auth/auth.route.js";
+import eventRoutes from "./modules/event/event.route.js";
+
+
 import { errorMiddleware } from "./middleware/error.middleware.js";
 const app = express();
 
@@ -16,9 +19,13 @@ app.get("/", (req, res) => {
   });
 });
 
+// Authentication routes
 app.use("/api/v1/auth", authRoutes);
 
-// Centralized Error Handler
+// Event routes
+app.use("/api/v1/events", eventRoutes);
+
+// Centralized error handling
 app.use(errorMiddleware);
 
 export default app;
