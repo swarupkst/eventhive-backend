@@ -15,7 +15,7 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "EventHive API is running",
+    message: "EventHive backend is running",
     data: null
   });
 });
