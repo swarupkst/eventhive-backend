@@ -3,6 +3,7 @@ import cors from "cors";
 
 import authRoutes from "./modules/auth/auth.route.js";
 import eventRoutes from "./modules/event/event.route.js";
+import bookingRoutes from "./modules/booking/booking.route.js";
 
 
 import { errorMiddleware } from "./middleware/error.middleware.js";
@@ -24,6 +25,8 @@ app.use("/api/v1/auth", authRoutes);
 
 // Event routes
 app.use("/api/v1/events", eventRoutes);
+
+app.use("/api/v1/bookings", bookingRoutes);
 
 // Centralized error handling
 app.use(errorMiddleware);
