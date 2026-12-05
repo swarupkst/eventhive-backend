@@ -17,4 +17,10 @@ router.get(
     bookingController.getUserBookings
 );
 
+router.patch(
+    "/:id/cancel",
+    authenticate,
+    bookingController.cancelBooking
+);
+
 export default router;

@@ -143,4 +143,103 @@ export const bookingService = {
         }));
     },
 
+    // 3. Cancel a booking
+    async cancelBooking(
+        bookingId: number,
+        attendeeId: number
+    ): Promise<Booking> {
+        const client = await pool.connect();
+
+        try {
+            await client.query("BEGIN");
+
+            // Lock the booking row first.
+            const bookingResult = await client.query(
+                `SELECT *
+                 FROM bookings
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [bookingId]
+            );
+
+            if (bookingResult.rows.length === 0) {
+                throw createError("Booking not found", 404);
+            }
+
+            const booking = bookingResult.rows[0];
+
+            // Check ownership.
+            if (Number(booking.attendee_id) !== attendeeId) {
+                throw createError(
+                    "You are not allowed to cancel this booking",
+                    403
+                );
+            }
+
+            // Prevent cancelling an already cancelled booking.
+            if (booking.status === "cancelled") {
+                throw createError(
+                    "This booking has already been cancelled",
+                    409
+                );
+            }
+
+            // Lock the related event row.
+            const eventResult = await client.query(
+                `SELECT id, date
+                 FROM events
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [booking.event_id]
+            );
+
+            if (eventResult.rows.length === 0) {
+                throw createError("Event not found", 404);
+            }
+
+            const event = eventResult.rows[0];
+
+            // A booking cannot be cancelled after the event starts.
+            if (new Date(event.date).getTime() <= Date.now()) {
+                throw createError(
+                    "Cannot cancel a booking after the event has started",
+                    400
+                );
+            }
+
+            // Change booking status.
+            const updatedResult = await client.query(
+                `UPDATE bookings
+                 SET status = 'cancelled'
+                 WHERE id = $1
+                 RETURNING *`,
+                [bookingId]
+            );
+
+            // Return the booked seats to the event.
+            await client.query(
+                `UPDATE events
+                 SET available_seats = available_seats + $1
+                 WHERE id = $2`,
+                [booking.tickets_booked, booking.event_id]
+            );
+
+            await client.query("COMMIT");
+
+            const updatedBooking = updatedResult.rows[0];
+
+            return {
+                ...updatedBooking,
+                id: Number(updatedBooking.id),
+                event_id: Number(updatedBooking.event_id),
+                attendee_id: Number(updatedBooking.attendee_id)
+            };
+
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
+    }
 };

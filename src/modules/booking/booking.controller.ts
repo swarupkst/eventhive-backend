@@ -14,9 +14,12 @@ const sendValidationError = (
     });
 };
 
-const isValidId = (value: string): boolean => {
-    return /^[1-9]\d*$/.test(value) &&
-        Number.isSafeInteger(Number(value));
+const isValidId = (value: unknown): value is string => {
+    return (
+        typeof value === "string" &&
+        /^[1-9]\d*$/.test(value) &&
+        Number.isSafeInteger(Number(value))
+    );
 };
 
 export const bookingController = {
@@ -106,4 +109,36 @@ export const bookingController = {
         }
     },
 
+    // 3. Cancel a booking
+    async cancelBooking(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) {
+        try {
+            const { id } = req.params;
+
+            if (!isValidId(id)) {
+                return sendValidationError(
+                    res,
+                    "id",
+                    "Must be a valid positive integer"
+                );
+            }
+
+            const booking = await bookingService.cancelBooking(
+                Number(id),
+                req.user!.id
+            );
+
+            return res.status(200).json({
+                success: true,
+                message: "Booking cancelled successfully",
+                data: booking
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    }
 };
