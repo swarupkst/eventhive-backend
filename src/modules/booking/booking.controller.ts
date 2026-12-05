@@ -82,5 +82,28 @@ export const bookingController = {
         } catch (error) {
             next(error);
         }
-    }
+    },
+
+    // 2. Get user's booking history
+    async getUserBookings(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ) {
+        try {
+            const bookings = await bookingService.getUserBookings(
+                req.user!.id
+            );
+
+            return res.status(200).json({
+                success: true,
+                message: "Bookings retrieved successfully",
+                data: bookings
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    },
+
 };
