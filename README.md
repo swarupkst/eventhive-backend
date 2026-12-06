@@ -53,7 +53,7 @@ EventHive allows users to register as attendees or organizers. Attendees can bro
 ## Project Structure
 
 ```text
-eventhive-api/
+eventhive-backend/
 ├── src/
 │   ├── config/
 │   │   └── db.ts
@@ -103,7 +103,7 @@ git clone https://github.com/swarupkst/eventhive-backend
 ```
 
 ```bash
-cd eventhive-api
+cd eventhive-backend
 ```
 
 ### 2. Install Dependencies
@@ -171,7 +171,7 @@ http://localhost:5000/api/v1
 
 **Production:**
 ```text
-YOUR_DEPLOYED_API_URL/api/v1
+[https://eventhive-api-theta-three.vercel.app]
 ```
 
 ### Authentication
